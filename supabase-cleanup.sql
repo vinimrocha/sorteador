@@ -32,6 +32,16 @@ DROP POLICY IF EXISTS "Admins inserem jogadores" ON public.jogadores;
 DROP POLICY IF EXISTS "Admins atualizam jogadores" ON public.jogadores;
 DROP POLICY IF EXISTS "Admins deletam jogadores" ON public.jogadores;
 
+-- Rodadas e Gols
+DROP POLICY IF EXISTS "Rodadas visiveis publicamente" ON public.rodadas;
+DROP POLICY IF EXISTS "Admins inserem rodadas" ON public.rodadas;
+DROP POLICY IF EXISTS "Admins atualizam rodadas" ON public.rodadas;
+DROP POLICY IF EXISTS "Admins deletam rodadas" ON public.rodadas;
+DROP POLICY IF EXISTS "Gols visiveis publicamente" ON public.gols_rodada;
+DROP POLICY IF EXISTS "Admins inserem gols" ON public.gols_rodada;
+DROP POLICY IF EXISTS "Admins atualizam gols" ON public.gols_rodada;
+DROP POLICY IF EXISTS "Admins deletam gols" ON public.gols_rodada;
+
 -- ============================================
 -- PASSO 2: REMOVER TRIGGERS
 -- ============================================
@@ -59,7 +69,11 @@ DROP FUNCTION IF EXISTS public.set_owner_approved();
 ALTER TABLE IF EXISTS public.grupos DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.usuarios_grupo DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.jogadores DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.rodadas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.gols_rodada DISABLE ROW LEVEL SECURITY;
 
+DROP TABLE IF EXISTS public.gols_rodada CASCADE;
+DROP TABLE IF EXISTS public.rodadas CASCADE;
 DROP TABLE IF EXISTS public.jogadores CASCADE;
 DROP TABLE IF EXISTS public.usuarios_grupo CASCADE;
 DROP TABLE IF EXISTS public.grupos CASCADE;
