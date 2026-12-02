@@ -5,7 +5,7 @@ import { obterPresentesStorage, salvarPresentesStorage, limparPresentesStorage }
 import { escAttr } from './utils.js';
 
 export function carregarJogadores(grupoId) {
-    supabaseClient.from('jogadores').select('*').eq('grupo_id', grupoId).order('nome').then(function(result) {
+    return supabaseClient.from('jogadores').select('*').eq('grupo_id', grupoId).order('nome').then(function(result) {
         if (result.error) throw result.error;
         var salvos = obterPresentesStorage(grupoId);
         state.jogadores = (result.data || []).map(function(j) {
@@ -13,6 +13,12 @@ export function carregarJogadores(grupoId) {
             return Object.assign({}, j, { presente: estaPresente });
         });
         renderLista();
+        var tabA = document.getElementById('tabArtilharia');
+        if (tabA && tabA.classList.contains('active')) {
+            import('./artilharia.js').then(function(m) {
+                m.renderArtilharia();
+            });
+        }
     }).catch(function(err) {
         console.error('Erro ao carregar jogadores:', err);
     });

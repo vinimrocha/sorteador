@@ -42,7 +42,7 @@ export function carregarDadosArtilharia(grupoId) {
             }
 
             return supabaseClient.from('gols_rodada')
-                .select('id, rodada_id, jogador_id, gols')
+                .select('id, rodada_id, jogador_id, gols, jogadores(id, nome, goleiro, menina, convidado, categoria)')
                 .in('rodada_id', rodadaIds)
                 .then(function(resGols) {
                     if (resGols.error) throw resGols.error;
@@ -149,7 +149,11 @@ export function calcularRanking(tipo, chave) {
     rodadasFiltradas.forEach(function(r) { rodadaIdsValidos[r.id] = true; });
 
     var totais = {}; // jogador_id => { gols, rodadasComGol }
+    var jogadoresFromGols = {};
     artilhariaState.gols.forEach(function(g) {
+        if (g.jogadores && g.jogadores.id != null) {
+            jogadoresFromGols[g.jogadores.id] = g.jogadores;
+        }
         if (rodadaIdsValidos[g.rodada_id] && g.gols > 0) {
             if (!totais[g.jogador_id]) {
                 totais[g.jogador_id] = { gols: 0, rodadasComGol: 0 };
@@ -159,14 +163,14 @@ export function calcularRanking(tipo, chave) {
         }
     });
 
-    // Mapear com informações dos jogadores
+    // Mapear com informações dos jogadores (state.jogadores ou join direto da query)
     var listaJogadores = state.jogadores || [];
     var jogadoresMap = {};
     listaJogadores.forEach(function(j) { jogadoresMap[j.id] = j; });
 
     var ranking = Object.keys(totais).map(function(jId) {
         var idNum = parseInt(jId, 10);
-        var j = jogadoresMap[idNum] || { id: idNum, nome: 'Jogador #' + jId, categoria: 3, goleiro: false };
+        var j = jogadoresMap[idNum] || jogadoresFromGols[idNum] || { id: idNum, nome: 'Jogador #' + jId, categoria: 3, goleiro: false };
         return {
             id: idNum,
             nome: j.nome,
