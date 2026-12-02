@@ -1,5 +1,5 @@
 /* Service Worker - Sorteador de Times (app shell + fallback offline) */
-var CACHE_NAME = 'sorteador-v4';
+var CACHE_NAME = 'sorteador-v5';
 var APP_SHELL = [
   './',
   './index.html',

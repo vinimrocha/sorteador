@@ -186,7 +186,61 @@ export function calcularRanking(tipo, chave) {
         return a.nome.localeCompare(b.nome);
     });
 
+    // Dense ranking por quantidade de gols (ex.: 1º, 1º, 2º, 3º...)
+    var posicaoAtual = 0;
+    var ultimoGols = null;
+    ranking.forEach(function(item) {
+        if (ultimoGols === null || item.gols < ultimoGols) {
+            posicaoAtual += 1;
+            ultimoGols = item.gols;
+        }
+        item.posicao = posicaoAtual;
+    });
+
     return ranking;
+}
+
+function renderDegrauPodio(grupoPos, posNum) {
+    if (!grupoPos || grupoPos.length === 0) {
+        return '<div class="podio-item podio-vazio"></div>';
+    }
+    var meta = {
+        1: { coroa: '<div class="podio-coroa">👑</div>', medalha: '🥇', avatarCls: 'podio-avatar podio-avatar-ouro', golsCls: 'gols-destaque', degrauCls: 'degrau-1', label: '1º' },
+        2: { coroa: '', medalha: '🥈', avatarCls: 'podio-avatar', golsCls: '', degrauCls: 'degrau-2', label: '2º' },
+        3: { coroa: '', medalha: '🥉', avatarCls: 'podio-avatar', golsCls: '', degrauCls: 'degrau-3', label: '3º' }
+    }[posNum];
+
+    var html = '<div class="podio-item podio-' + posNum + '">';
+    html += meta.coroa;
+    html += '<div class="podio-medalha">' + meta.medalha + '</div>';
+
+    if (grupoPos.length === 1) {
+        var unico = grupoPos[0];
+        html += '<div class="' + meta.avatarCls + '">' + escAttr(unico.nome.substring(0, 2).toUpperCase()) + '</div>';
+        html += '<div class="podio-nome">' + (posNum === 1 ? '<strong>' + escAttr(unico.nome) + '</strong>' : escAttr(unico.nome)) + '</div>';
+    } else {
+        html += '<div class="podio-avatares-grupo">';
+        grupoPos.slice(0, 3).forEach(function(jog) {
+            html += '<div class="' + meta.avatarCls + ' podio-avatar-empate">' + escAttr(jog.nome.substring(0, 2).toUpperCase()) + '</div>';
+        });
+        if (grupoPos.length > 3) {
+            html += '<div class="podio-avatar podio-avatar-empate podio-avatar-extra">+' + (grupoPos.length - 3) + '</div>';
+        }
+        html += '</div>';
+        html += '<div class="podio-nomes-empate">';
+        grupoPos.forEach(function(jog) {
+            html += '<div class="podio-nome">' + (posNum === 1 ? '<strong>' + escAttr(jog.nome) + '</strong>' : escAttr(jog.nome)) + '</div>';
+        });
+        html += '</div>';
+    }
+
+    var qtdGols = grupoPos[0].gols;
+    var golTexto = qtdGols === 1 ? 'gol' : 'gols';
+    var golsHtml = meta.golsCls ? '<strong class="' + meta.golsCls + '">' + qtdGols + '</strong>' : '<strong>' + qtdGols + '</strong>';
+    html += '<div class="podio-gols">' + golsHtml + ' ' + golTexto + '</div>';
+    html += '<div class="podio-degrau ' + meta.degrauCls + '">' + meta.label + '</div>';
+    html += '</div>';
+    return html;
 }
 
 export function trocarTipoPeriodo(novoTipo) {
@@ -276,57 +330,25 @@ export function renderArtilharia() {
         }
         html += '</div>';
     } else {
-        // PÓDIO TOP 3
+        // PÓDIO TOP 3 POSIÇÕES (suporta empates agrupados no mesmo degrau)
+        var pos1 = ranking.filter(function(r) { return r.posicao === 1; });
+        var pos2 = ranking.filter(function(r) { return r.posicao === 2; });
+        var pos3 = ranking.filter(function(r) { return r.posicao === 3; });
+
         html += '<div class="podio-container">';
-
-        // 2º Lugar
-        if (ranking[1]) {
-            html += '<div class="podio-item podio-2">';
-            html += '<div class="podio-medalha">🥈</div>';
-            html += '<div class="podio-avatar">' + escAttr(ranking[1].nome.substring(0, 2).toUpperCase()) + '</div>';
-            html += '<div class="podio-nome">' + escAttr(ranking[1].nome) + '</div>';
-            html += '<div class="podio-gols"><strong>' + ranking[1].gols + '</strong> gols</div>';
-            html += '<div class="podio-degrau degrau-2">2º</div>';
-            html += '</div>';
-        } else {
-            html += '<div class="podio-item podio-vazio"></div>';
-        }
-
-        // 1º Lugar (Ouro - Centro)
-        if (ranking[0]) {
-            html += '<div class="podio-item podio-1">';
-            html += '<div class="podio-coroa">👑</div>';
-            html += '<div class="podio-medalha">🥇</div>';
-            html += '<div class="podio-avatar podio-avatar-ouro">' + escAttr(ranking[0].nome.substring(0, 2).toUpperCase()) + '</div>';
-            html += '<div class="podio-nome"><strong>' + escAttr(ranking[0].nome) + '</strong></div>';
-            html += '<div class="podio-gols"><strong class="gols-destaque">' + ranking[0].gols + '</strong> gols</div>';
-            html += '<div class="podio-degrau degrau-1">1º</div>';
-            html += '</div>';
-        }
-
-        // 3º Lugar
-        if (ranking[2]) {
-            html += '<div class="podio-item podio-3">';
-            html += '<div class="podio-medalha">🥉</div>';
-            html += '<div class="podio-avatar">' + escAttr(ranking[2].nome.substring(0, 2).toUpperCase()) + '</div>';
-            html += '<div class="podio-nome">' + escAttr(ranking[2].nome) + '</div>';
-            html += '<div class="podio-gols"><strong>' + ranking[2].gols + '</strong> gols</div>';
-            html += '<div class="podio-degrau degrau-3">3º</div>';
-            html += '</div>';
-        } else {
-            html += '<div class="podio-item podio-vazio"></div>';
-        }
-
+        html += renderDegrauPodio(pos2, 2);
+        html += renderDegrauPodio(pos1, 1);
+        html += renderDegrauPodio(pos3, 3);
         html += '</div>'; // fim podio-container
 
         // TABELA COMPLETA DE ARTILHEIROS
         html += '<div class="ranking-tabela-card">';
         html += '<table class="ranking-tabela">';
-        html += '<thead><tr><th style="width:40px;">#</th><th>Jogador</th><th style="text-align:center;">Jogos c/ gol</th><th style="text-align:right;">Gols</th></tr></thead>';
+        html += '<thead><tr><th style="width:58px;">#</th><th>Jogador</th><th style="text-align:center;">Jogos c/ gol</th><th style="text-align:right;">Gols</th></tr></thead>';
         html += '<tbody>';
-        ranking.forEach(function(item, idx) {
-            var pos = idx + 1;
-            var posBadge = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : pos + 'º';
+        ranking.forEach(function(item) {
+            var pos = item.posicao;
+            var posBadge = pos === 1 ? '🥇 1º' : pos === 2 ? '🥈 2º' : pos === 3 ? '🥉 3º' : pos + 'º';
             var destaqueLinha = pos <= 3 ? 'linha-destaque' : '';
             html += '<tr class="' + destaqueLinha + '">';
             html += '<td class="col-pos">' + posBadge + '</td>';
